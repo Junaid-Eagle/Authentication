@@ -1,3 +1,10 @@
+window width = 600
+window height = 400
+entry width = 60
+text size = 12
+entry text size = 20
+header message = Welcome to Authentication
+
 user level = Administrator
 user name = Junaid
 password = Junaid@123
@@ -5,3 +12,7 @@ password = Junaid@123
 user level = Administrator
 user name = Jawed
 password = Jawed@123
+
+user level = Operator
+user name = Sajid
+password = Saji@123
