@@ -9,11 +9,15 @@ USER_LEVELS = ("Administrator", "Operator")
 
 def load_credentials(config_path=None):
     path = Path(config_path) if config_path is not None else Path(__file__).with_name("Configuration.txt")
+    users = []
     credentials = {}
 
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         line = line.strip()
         if not line or line.startswith("#"):
+            if not line and credentials:
+                users.append(credentials)
+                credentials = {}
             continue
         if "=" not in line:
             raise ValueError(f"Invalid configuration on line {line_number}; expected key = value.")
@@ -25,13 +29,20 @@ def load_credentials(config_path=None):
                 raise ValueError(f"Duplicate configuration value for '{key}'.")
             credentials[key] = value
 
-    missing_fields = [field for field in REQUIRED_FIELDS if not credentials.get(field)]
-    if missing_fields:
-        raise ValueError(f"Missing configuration value(s): {', '.join(missing_fields)}.")
-    if credentials["user level"] not in USER_LEVELS:
-        raise ValueError(f"User level must be one of: {', '.join(USER_LEVELS)}.")
+    if credentials:
+        users.append(credentials)
 
-    return credentials
+    if not users:
+        raise ValueError("No user credentials found in the configuration.")
+
+    for user in users:
+        missing_fields = [field for field in REQUIRED_FIELDS if not user.get(field)]
+        if missing_fields:
+            raise ValueError(f"Missing configuration value(s): {', '.join(missing_fields)}.")
+        if user["user level"] not in USER_LEVELS:
+            raise ValueError(f"User level must be one of: {', '.join(USER_LEVELS)}.")
+
+    return users
 
 
 def main():
@@ -39,7 +50,7 @@ def main():
     root.withdraw()
 
     try:
-        credentials = load_credentials()
+        users = load_credentials()
     except (OSError, ValueError) as error:
         messagebox.showerror("Configuration error", str(error), parent=root)
         root.destroy()
@@ -53,7 +64,7 @@ def main():
     form.grid()
 
     ttk.Label(form, text="User level:").grid(row=0, column=0, sticky="w", pady=5)
-    level_var = tk.StringVar(value=credentials["user level"])
+    level_var = tk.StringVar(value=users[0]["user level"])
     level_select = ttk.Combobox(
         form,
         textvariable=level_var,
@@ -77,7 +88,7 @@ def main():
             "user name": username_entry.get().strip(),
             "password": password_entry.get(),
         }
-        if all(supplied[field] == credentials[field] for field in REQUIRED_FIELDS):
+        if any(all(supplied[field] == user[field] for field in REQUIRED_FIELDS) for user in users):
             messagebox.showinfo(
                 "Authentication successful",
                 f"Welcome, {supplied['user name']}!",
